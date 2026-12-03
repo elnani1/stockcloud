@@ -1,26 +1,24 @@
 import React, { useState } from 'react';
+import { login } from '../services/api';
 
-export default function Login({ usuarios, onLogin }) {
+export default function Login({ onLogin }) {
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [entrando, setEntrando] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
-    const encontrado = usuarios.find(
-      (u) =>
-        u.correo.toLowerCase() === correo.trim().toLowerCase() &&
-        u.pass === password
-    );
-
-    if (!encontrado) {
-      setError('Correo o contraseña incorrectos.');
-      return;
+    setEntrando(true);
+    try {
+      const r = await login(correo, password);
+      await onLogin(r.usuario);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEntrando(false);
     }
-
-    onLogin(encontrado);
   };
 
   return (
@@ -33,61 +31,33 @@ export default function Login({ usuarios, onLogin }) {
             Sistema web responsivo para gestión de inventario, control de entradas/salidas y monitoreo de alertas de stock bajo.
           </p>
         </div>
-
         <div className="login-right">
           <div style={{ fontSize: '2rem', marginBottom: '8px' }}>☁️⚙️</div>
           <h3 style={{ marginBottom: '6px' }}>1. Iniciar Sesión</h3>
           <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '20px' }}>
             Ingresa tus credenciales para acceder al sistema
           </p>
-
           <form onSubmit={handleSubmit} autoComplete="off">
             <div className="form-group">
               <label>Email</label>
-              <input
-                type="email"
-                name="stockcloud_email"
-                className="input"
-                placeholder="correo@stockcloud.com"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
-                autoComplete="off"
-                required
-              />
+              <input type="email" name="stockcloud_email" className="input"
+                placeholder="admin@stockcloud.mx" value={correo}
+                onChange={(e) => setCorreo(e.target.value)} autoComplete="off" required />
             </div>
-
             <div className="form-group">
               <label>Password</label>
-              <input
-                type="password"
-                name="stockcloud_password"
-                className="input"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                required
-              />
+              <input type="password" name="stockcloud_password" className="input"
+                placeholder="••••••••" value={password}
+                onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
             </div>
-
             {error && (
-              <div
-                style={{
-                  padding: '10px 12px',
-                  borderRadius: '8px',
-                  marginBottom: '12px',
-                  background: '#fee2e2',
-                  color: '#b91c1c',
-                  fontSize: '0.88rem',
-                  fontWeight: 600
-                }}
-              >
+              <div style={{ padding: '10px 12px', borderRadius: '8px', marginBottom: '12px',
+                background: '#fee2e2', color: '#b91c1c', fontSize: '0.88rem', fontWeight: 600 }}>
                 {error}
               </div>
             )}
-
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '10px' }}>
-              Iniciar sesión
+            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '10px' }} disabled={entrando}>
+              {entrando ? 'Entrando…' : 'Iniciar sesión'}
             </button>
           </form>
         </div>

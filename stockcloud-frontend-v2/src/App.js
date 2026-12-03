@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { loadState, saveState, resetState } from './services/mockDatabase';
+import { api, logout, cargarDatos, registrarMovimiento } from './services/api';
 import Sidebar from './components/Sidebar';
 import Navbar from './components/Navbar';
 import Login from './pages/Login';
@@ -11,184 +11,115 @@ import Inventario from './pages/Inventario';
 import Historial from './pages/Historial';
 
 export default function App() {
-  const [db, setDb] = useState(() => loadState());
+  const [db, setDb] = useState(null);
   const [usuario, setUsuario] = useState(null);
   const [currentScreen, setCurrentScreen] = useState('dashboard');
+  const [cargando, setCargando] = useState(true);
 
   useEffect(() => {
-    saveState(db);
-  }, [db]);
+    (async () => {
+      try {
+        await api('/api/dashboard');
+        const datos = await cargarDatos();
+        setDb(datos);
+        setUsuario(datos.usuarios[0]);
+      } catch {
+        setUsuario(null);
+      } finally {
+        setCargando(false);
+      }
+    })();
+  }, []);
 
-  if (!usuario) {
-    return <Login usuarios={db.usuarios} onLogin={(user) => setUsuario(user)} />;
+  async function recargar() {
+    const datos = await cargarDatos();
+    setDb(datos);
   }
 
-  const alertasCount = db.eventos_inventario.filter((e) => e.tipo === 'stock_bajo').length;
+  async function handleLogin(usuario) {
+    setUsuario(usuario);
+    await recargar();
+  }
 
-  const handleAddProducto = (nuevoProd) => {
-    const nuevoId = db.productos.length ? Math.max(...db.productos.map((p) => p.id)) + 1 : 1;
-    const prodObj = { id: nuevoId, ...nuevoProd };
-    const nuevosEventos = [...db.eventos_inventario];
+  async function handleLogout() {
+    await logout();
+    setUsuario(null);
+    setDb(null);
+  }
 
-    if (prodObj.existencias <= prodObj.stock_minimo) {
-      nuevosEventos.unshift({
-        _id: 'ev_' + Date.now(),
-        tipo: 'stock_bajo',
-        producto_id: prodObj.id,
-        nombre_producto: prodObj.nombre,
-        existencias: prodObj.existencias,
-        stock_minimo: prodObj.stock_minimo,
-        fecha: new Date().toISOString(),
-        detalle: 'Las existencias están por debajo del mínimo',
-        usuario: usuario.nombre
-      });
-    }
+  if (cargando) return <div className="page-container"><p>Cargando StockCloud…</p></div>;
 
-    setDb({
-      ...db,
-      productos: [...db.productos, prodObj],
-      eventos_inventario: nuevosEventos
-    });
-  };
+  if (!usuario || !db) return <Login onLogin={handleLogin} />;
 
-  const handleUpdateProducto = (id, actualizado) => {
-    setDb({
-      ...db,
-      productos: db.productos.map((p) => (p.id === id ? { ...p, ...actualizado } : p))
-    });
-  };
+  const alertasCount = db.eventos_inventario.filter((e) => e.tipo === 'stock_bajo' && !e.resuelta).length;
 
-  const handleDeleteProducto = (id) => {
-    setDb({
-      ...db,
-      productos: db.productos.filter((p) => p.id !== id)
-    });
-  };
-
-  const handleAddProveedor = (nuevoProv) => {
-    const nuevoId = db.proveedores.length ? Math.max(...db.proveedores.map((p) => p.id)) + 1 : 1;
-    setDb({
-      ...db,
-      proveedores: [...db.proveedores, { id: nuevoId, estado: 'Active', ...nuevoProv }]
-    });
-  };
-
-  const handleUpdateProveedor = (id, actualizado) => {
-    setDb({
-      ...db,
-      proveedores: db.proveedores.map((pr) => (pr.id === id ? { ...pr, ...actualizado } : pr))
-    });
-  };
-
-  const handleDeleteProveedor = (id) => {
-    setDb({
-      ...db,
-      proveedores: db.proveedores.filter((pr) => pr.id !== id)
-    });
-  };
-
-  const handleRegistrarMovimiento = ({ producto_id, tipo, cantidad, detalle }) => {
-    const producto = db.productos.find((p) => p.id === producto_id);
-    if (!producto) return { error: 'Producto no encontrado' };
-
-    if (tipo === 'salida' && producto.existencias < cantidad) {
-      return { error: 'No hay existencias suficientes para realizar la salida.' };
-    }
-
-    const nuevasExistencias =
-      tipo === 'entrada' ? producto.existencias + cantidad : producto.existencias - cantidad;
-
-    const productosActualizados = db.productos.map((p) =>
-      p.id === producto_id ? { ...p, existencias: nuevasExistencias } : p
-    );
-
-    const nuevoMov = {
-      id: db.movimientos.length + 1,
-      producto_id,
-      nombre_producto: producto.nombre,
-      tipo,
-      cantidad,
-      fecha: new Date().toISOString(),
-      usuario: usuario.nombre
+  function idsDeProducto(p) {
+    const cat = db.categorias.find((c) => c.nombre === p.categoria) || db.categorias[0];
+    const prov = db.proveedores.find((pr) => pr.nombre === p.proveedor) || db.proveedores[0];
+    return {
+      nombre: p.nombre,
+      categoria_id: Number(cat?.id),
+      proveedor_id: Number(prov?.id),
+      precio: Number(p.precio),
+      existencias: Number(p.existencias),
+      stock_minimo: Number(p.stock_minimo),
     };
+  }
 
-    const nuevosEventos = [
-      {
-        _id: 'ev_' + Date.now(),
-        tipo: `movimiento_${tipo}`,
-        producto_id: producto.id,
-        nombre_producto: producto.nombre,
-        existencias: nuevasExistencias,
-        stock_minimo: producto.stock_minimo,
-        fecha: new Date().toISOString(),
-        detalle: detalle || `Registro de ${tipo} por ${cantidad} unidades`,
-        usuario: usuario.nombre
-      },
-      ...db.eventos_inventario
-    ];
+  async function handleAddProducto(nuevo) {
+    await api('/api/productos', { method: 'POST', body: JSON.stringify(idsDeProducto(nuevo)) });
+    await recargar();
+  }
 
-    let alertaGenerada = false;
-    if (nuevasExistencias <= producto.stock_minimo) {
-      alertaGenerada = true;
-      nuevosEventos.unshift({
-        _id: 'alerta_' + (Date.now() + 1),
-        tipo: 'stock_bajo',
-        producto_id: producto.id,
-        nombre_producto: producto.nombre,
-        existencias: nuevasExistencias,
-        stock_minimo: producto.stock_minimo,
-        fecha: new Date().toISOString(),
-        detalle: 'Las existencias están por debajo del mínimo',
-        usuario: usuario.nombre
-      });
-    }
-
-    setDb({
-      ...db,
-      productos: productosActualizados,
-      movimientos: [nuevoMov, ...db.movimientos],
-      eventos_inventario: nuevosEventos
+  async function handleUpdateProducto(id, actualizado) {
+    await api('/api/productos/' + Number(id), {
+      method: 'PUT', body: JSON.stringify(idsDeProducto(actualizado)),
     });
+    await recargar();
+  }
 
-    return { ok: true, alertaGenerada };
-  };
+  async function handleDeleteProducto(id) {
+    await api('/api/productos/' + Number(id), { method: 'DELETE' });
+    await recargar();
+  }
+
+  async function handleAddProveedor(nuevo) {
+    await api('/api/proveedores', { method: 'POST', body: JSON.stringify(nuevo) });
+    await recargar();
+  }
+
+  async function handleUpdateProveedor(id, actualizado) {
+    await api('/api/proveedores/' + Number(id), { method: 'PUT', body: JSON.stringify(actualizado) });
+    await recargar();
+  }
+
+  async function handleDeleteProveedor(id) {
+    await api('/api/proveedores/' + Number(id), { method: 'DELETE' });
+    await recargar();
+  }
+
+  async function handleRegistrarMovimiento(datos) {
+    const res = await registrarMovimiento(datos);
+    if (res.ok) await recargar();
+    return res;
+  }
 
   return (
     <div className="app-layout">
-      <Sidebar
-        currentScreen={currentScreen}
-        setCurrentScreen={setCurrentScreen}
-        alertasCount={alertasCount}
-        onLogout={() => setUsuario(null)}
-      />
-
+      <Sidebar currentScreen={currentScreen} setCurrentScreen={setCurrentScreen}
+        alertasCount={alertasCount} onLogout={handleLogout} />
       <div className="main-wrapper">
-        <Navbar
-          usuario={usuario}
-          alertasCount={alertasCount}
-          onGoAlerts={() => setCurrentScreen('historial')}
-          onResetDemo={() => setDb(resetState())}
-        />
-
+        <Navbar usuario={usuario} alertasCount={alertasCount}
+          onGoAlerts={() => setCurrentScreen('historial')} onResetDemo={recargar} />
         <main className="page-container">
-          {currentScreen === 'dashboard' && (
-            <Dashboard db={db} onNavigate={(screen) => setCurrentScreen(screen)} />
-          )}
+          {currentScreen === 'dashboard' && <Dashboard db={db} onNavigate={(screen) => setCurrentScreen(screen)} />}
           {currentScreen === 'productos' && (
-            <Productos
-              db={db}
-              onAddProducto={handleAddProducto}
-              onUpdateProducto={handleUpdateProducto}
-              onDeleteProducto={handleDeleteProducto}
-            />
+            <Productos db={db} onAddProducto={handleAddProducto}
+              onUpdateProducto={handleUpdateProducto} onDeleteProducto={handleDeleteProducto} />
           )}
           {currentScreen === 'proveedores' && (
-            <Proveedores
-              db={db}
-              onAddProveedor={handleAddProveedor}
-              onUpdateProveedor={handleUpdateProveedor}
-              onDeleteProveedor={handleDeleteProveedor}
-            />
+            <Proveedores db={db} onAddProveedor={handleAddProveedor}
+              onUpdateProveedor={handleUpdateProveedor} onDeleteProveedor={handleDeleteProveedor} />
           )}
           {currentScreen === 'movimientos' && (
             <Movimientos db={db} onRegistrarMovimiento={handleRegistrarMovimiento} />

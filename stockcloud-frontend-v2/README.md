@@ -1,40 +1,15 @@
-# StockCloud - Frontend Interactivo (Sin Backend)
+# StockCloud — Frontend
 
-Versión 100% frontend e interactiva de **StockCloud**. No requiere configurar bases de datos ni levantar un servidor backend: todos los productos, proveedores, movimientos y alertas se guardan de forma interactiva en el almacenamiento local del navegador (`localStorage`).
+Interfaz web responsiva de 7 pantallas, construida con React. Consume la API del backend; los datos ya no se guardan en el navegador.
 
-## Estructura del Frontend
-
-```text
-stockcloud-frontend-v2/
-├── public/
-│   ├── assets/
-│   │   └── logo.svg
-│   └── index.html
-├── src/
-│   ├── components/
-│   │   ├── Sidebar.js
-│   │   ├── Navbar.js
-│   │   └── AlertasBadge.js
-│   ├── pages/
-│   │   ├── Login.js          # 1. Login
-│   │   ├── Dashboard.js      # 2. Panel principal
-│   │   ├── Productos.js      # 3. Catálogo de productos (Crear, Editar, Eliminar, Buscar)
-│   │   ├── Proveedores.js    # 4. Catálogo de proveedores (Crear, Editar, Eliminar, Buscar)
-│   │   ├── Movimientos.js    # 5. Registro de entradas/salidas con disparo automático de alertas
-│   │   ├── Inventario.js     # 6. Consulta de inventario con filtros
-│   │   └── Historial.js      # 7. Historial de actividad, alertas y visor JSON
-│   ├── services/
-│   │   └── mockDatabase.js   # Datos semilla y persistencia local
-│   ├── styles/
-│   │   └── main.css
-│   ├── App.js
-│   └── index.js
-└── package.json
-```
-
-## Cómo ejecutarlo
+## Ejecución
 
 ```bash
 npm install
-npm start
+npm start        # http://localhost:3000 (con el backend activo en 3001)
+npm run build    # genera build/, que el backend sirve en producción
 ```
+
+## Acceso de prueba
+
+Correo: `admin@stockcloud.mx` · Contraseña: `123456`

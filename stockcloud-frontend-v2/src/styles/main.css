@@ -299,3 +299,28 @@ body {
   margin-bottom: 6px;
   color: #334155;
 }
+
+/* ===== Arreglo para celulares y tablets ===== */
+@media (max-width: 1024px) {
+  .app-layout { flex-direction: column; }
+  .sidebar { width: 100%; height: auto; position: relative; padding: 12px;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .sidebar-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sidebar-item { padding: 8px 12px; border-radius: 8px; }
+  .sidebar-logout { margin-left: auto; }
+  .main-wrapper { width: 100%; margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .page-container { padding: 12px; }
+  .navbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .navbar-search { display: none; }
+  .login-card { flex-direction: column; padding: 16px; }
+  .login-left, .login-right { width: 100%; padding: 16px; }
+  .toolbar, form { flex-direction: column !important; align-items: stretch !important; }
+  .input, .select, .textarea, button { width: 100% !important; box-sizing: border-box; }
+  .table, .table thead, .table tbody, .table tr, .table th, .table td { display: block; width: 100%; }
+  .table thead { display: none; }
+  .table tr { border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 12px; padding: 10px; }
+  .table td { border: none; padding: 6px 4px; text-align: left; }
+  .kpi-card { width: 100%; }
+}

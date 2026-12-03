@@ -11,7 +11,7 @@ export default function Navbar({ usuario, alertasCount, onGoAlerts, onResetDemo 
           readOnly
         />
         <button className="btn btn-secondary" onClick={onResetDemo} title="Restaurar datos de prueba originales">
-          ↺ Restaurar Datos Demo
+          ↺ Recargar datos
         </button>
       </div>
 
