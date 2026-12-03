@@ -25,7 +25,7 @@ export default function Login({ onLogin }) {
     <div className="login-wrapper">
       <div className="login-card">
         <div className="login-left">
-          <div style={{ fontSize: '4rem', marginBottom: '16px' }}>☁️⚙️ 📋</div>
+          <div style={{ fontSize: '4rem', marginBottom: '16px' }}>☁️⚙️📋</div>
           <h2>StockCloud</h2>
           <p style={{ marginTop: '10px', opacity: 0.9, lineHeight: 1.5 }}>
             Sistema web responsivo para gestión de inventario, control de entradas/salidas y monitoreo de alertas de stock bajo.
