@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: stockcloud
+    env: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: npm install && npm --prefix ../stockcloud-frontend-v2 install && npm --prefix ../stockcloud-frontend-v2 run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: stockcloud
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
